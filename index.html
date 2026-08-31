@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Nmap Trainer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#0c0f0a;
+    --panel:#12160f;
+    --term:#080a06;
+    --green:#39ff6a;
+    --dim-green:#1e7a3c;
+    --amber:#ffb454;
+    --red:#ff5f56;
+    --yellow:#ffbd2e;
+    --grn2:#27c93f;
+    --text:#c8f7d4;
+    --muted:#6f8f78;
+    --border:#1f2b1c;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:radial-gradient(circle at 50% 0%, #10160d 0%, #050604 70%);
+    color:var(--text);
+    font-family:"Cascadia Code","Consolas","Courier New",monospace;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    min-height:100vh;
+    padding:20px 16px 40px;
+  }
+  header{
+    text-align:center;
+    margin-bottom:18px;
+  }
+  header h1{
+    margin:0;
+    font-size:28px;
+    letter-spacing:2px;
+    color:var(--green);
+    text-shadow:0 0 12px rgba(57,255,106,0.45);
+  }
+  header h1 span{color:var(--red);}
+  header p{
+    margin:6px 0 0;
+    color:var(--muted);
+    font-size:13px;
+  }
+
+  .wrap{
+    width:100%;
+    max-width:900px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  .progress-row{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:10px 14px;
+    font-size:12px;
+  }
+  .progress-row .label{color:var(--muted); white-space:nowrap;}
+  .bar{
+    flex:1;
+    height:8px;
+    background:#0a0d08;
+    border-radius:4px;
+    overflow:hidden;
+    border:1px solid var(--border);
+  }
+  .bar-fill{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,var(--dim-green),var(--green));
+    transition:width .3s ease;
+  }
+  .progress-row .count{color:var(--green); white-space:nowrap; font-weight:bold;}
+
+  .dots{
+    display:flex;
+    flex-wrap:wrap;
+    gap:5px;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:10px 14px;
+  }
+  .dot{
+    width:18px;height:18px;border-radius:4px;
+    background:#151b12;
+    border:1px solid var(--border);
+    font-size:9px;
+    display:flex;align-items:center;justify-content:center;
+    color:var(--muted);
+    cursor:pointer;
+    user-select:none;
+  }
+  .dot.done{background:var(--dim-green); color:#08120a; border-color:var(--green);}
+  .dot.current{outline:2px solid var(--amber); color:var(--amber);}
+
+  .lesson{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:14px 16px;
+    display:none;
+  }
+  .lesson.show{display:block;}
+  .lesson .tag{
+    display:inline-block;
+    background:rgba(57,255,106,0.12);
+    color:var(--green);
+    border:1px solid var(--dim-green);
+    border-radius:4px;
+    padding:2px 8px;
+    font-size:11px;
+    margin-bottom:8px;
+  }
+  .lesson h2{
+    margin:4px 0 8px;
+    font-size:15px;
+    color:#fff;
+  }
+  .lesson .cmd-preview{
+    background:#050604;
+    border:1px dashed var(--border);
+    color:var(--amber);
+    padding:8px 10px;
+    border-radius:6px;
+    font-size:14px;
+    margin:8px 0;
+    display:none;
+    word-break:break-all;
+  }
+  .lesson .cmd-preview.show{display:block;}
+  .lesson p{
+    font-size:13px;
+    line-height:1.55;
+    color:var(--text);
+    margin:6px 0;
+  }
+  .lesson .flags{
+    font-size:12.5px;
+    color:var(--muted);
+    margin-top:8px;
+    border-top:1px solid var(--border);
+    padding-top:8px;
+  }
+  .lesson .flags b{color:var(--green);}
+
+  .term{
+    background:var(--term);
+    border:1px solid var(--border);
+    border-radius:10px;
+    overflow:hidden;
+    box-shadow:0 20px 60px rgba(0,0,0,0.55);
+  }
+  .term-bar{
+    background:#171c14;
+    padding:8px 12px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    border-bottom:1px solid var(--border);
+  }
+  .term-bar .tdot{width:11px;height:11px;border-radius:50%;}
+  .term-bar .r{background:var(--red);}
+  .term-bar .y{background:var(--yellow);}
+  .term-bar .g{background:var(--grn2);}
+  .term-bar .title{
+    flex:1;
+    text-align:center;
+    font-size:11px;
+    color:var(--muted);
+  }
+  .term-body{
+    padding:14px 16px;
+    height:360px;
+    overflow-y:auto;
+    font-size:13px;
+    line-height:1.5;
+    white-space:pre-wrap;
+    word-break:break-word;
+  }
+  .term-body .line{margin:0;}
+  .term-body .sys{color:var(--muted);}
+  .term-body .ok{color:var(--green);}
+  .term-body .err{color:var(--red);}
+  .term-body .info{color:var(--amber);}
+  .term-body .out{color:#9be7ad;}
+  .term-body .win{color:#ffe066; font-weight:bold;}
+
+  .prompt-row{
+    display:flex;
+    align-items:center;
+    padding:0 16px 14px;
+    gap:8px;
+  }
+  .prompt-row .ps{
+    color:var(--green);
+    font-size:13px;
+    white-space:nowrap;
+  }
+  .prompt-row input{
+    flex:1;
+    min-width:0;
+    background:transparent;
+    border:none;
+    outline:none;
+    color:var(--text);
+    font-family:inherit;
+    font-size:13px;
+    caret-color:var(--green);
+  }
+  .prompt-row input:disabled{color:var(--muted);}
+  .run-btn{
+    padding:6px 12px;
+    font-size:11.5px;
+    white-space:nowrap;
+  }
+
+  .controls{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  button{
+    font-family:inherit;
+    font-size:12.5px;
+    padding:9px 16px;
+    border-radius:6px;
+    border:1px solid var(--border);
+    background:#151b12;
+    color:var(--text);
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  button:hover:not(:disabled){border-color:var(--green); color:var(--green);}
+  button.primary{
+    background:linear-gradient(180deg,#1f8a44,#136329);
+    color:#eafff0;
+    border:1px solid #1f8a44;
+    font-weight:bold;
+  }
+  button.primary:hover:not(:disabled){filter:brightness(1.15);}
+  button.warn{border-color:#5a2323; color:#ff9b9b;}
+  button.warn:hover:not(:disabled){border-color:var(--red); color:var(--red);}
+  button.active{border-color:var(--green); color:var(--green);}
+  button:disabled{opacity:.4; cursor:not-allowed;}
+
+  .cheatsheet{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:10px 14px;
+    display:none;
+    max-height:260px;
+    overflow-y:auto;
+    font-size:12px;
+  }
+  .cheatsheet.show{display:block;}
+  .cheatsheet table{width:100%; border-collapse:collapse;}
+  .cheatsheet td{padding:4px 6px; border-bottom:1px solid var(--border); vertical-align:top;}
+  .cheatsheet td.n{color:var(--muted); width:26px;}
+  .cheatsheet td.c{color:var(--amber); white-space:nowrap; font-size:11.5px;}
+  .cheatsheet td.t{color:var(--muted);}
+  .cheatsheet tr.done td.c{color:var(--green);}
+  .cheatsheet tr.done td.n::after{content:" \2713"; color:var(--green);}
+
+  footer{
+    margin-top:22px;
+    color:var(--muted);
+    font-size:11px;
+    text-align:center;
+  }
+  ::-webkit-scrollbar{width:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--border); border-radius:4px;}
+
+  @media (max-width:480px){
+    .term-body{height:280px;}
+    header h1{font-size:22px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>NMAP <span>//</span> TRAINER</h1>
+  <p>All scans are simulated. No real network traffic is sent. Practice muscle memory for the top 30 Nmap commands, plus 5 exploit-recon tools that pair with it.</p>
+</header>
+
+<div class="wrap">
+
+  <div class="progress-row">
+    <span class="label">Progress</span>
+    <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+    <span class="count" id="progressCount">0 / 35</span>
+  </div>
+
+  <div class="dots" id="dots"></div>
+
+  <div class="lesson" id="lesson">
+    <span class="tag" id="lessonTag">LESSON 1/35</span>
+    <h2 id="lessonTitle">Basic Scan</h2>
+    <p id="lessonExplain"></p>
+    <div class="flags" id="lessonFlags"></div>
+    <div class="cmd-preview" id="cmdPreview"></div>
+  </div>
+
+  <div class="term">
+    <div class="term-bar">
+      <span class="tdot r"></span><span class="tdot y"></span><span class="tdot g"></span>
+      <span class="title">kali@nmaptrainer: ~</span>
+    </div>
+    <div class="term-body" id="termBody" aria-live="polite"></div>
+    <div class="prompt-row">
+      <span class="ps" id="psLabel">kali@nmaptrainer:~$</span>
+      <input id="cmdInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Press Learn to get your first command…" disabled>
+      <button class="run-btn" id="runBtn" disabled>▶ Learn</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="primary" id="learnBtn">▶ Learn Next Command</button>
+    <button id="hintBtn" disabled>💡 Show Command</button>
+    <button id="skipBtn" disabled>⏭ Skip</button>
+    <button id="randomBtn">🔀 Toggle Random Order</button>
+    <button id="cheatBtn">📋 Show Cheat Sheet</button>
+    <button class="warn" id="resetBtn">⟲ Reset Progress</button>
+  </div>
+
+  <div class="cheatsheet" id="cheatsheet"></div>
+
+</div>
+
+<footer>Nmap Trainer — a local, offline practice sandbox. Progress is saved in your browser only. Target IPs shown are fake placeholders, not real hosts.</footer>
+
+<script>
+// ---- Single source of truth for the fake demo IPs used across every lesson ----
+// Change these once and every command + simulated output updates with them.
+const IP        = "123.456.798";      // primary single-host target
+const IP2       = "123.456.799";      // second host (multi-host examples)
+const IP3       = "123.456.800";      // third host (multi-host examples)
+const SUBNET    = "123.456.798/24";   // CIDR target used by subnet-wide scans
+
+const LESSONS = [
+{cmd:`nmap ${IP}`, title:"Basic Scan", explain:"The simplest possible scan. With no flags, Nmap does a TCP SYN scan (if run as admin/root) against the 1000 most common ports of a single target and reports which are open.", flags:"No flags — just <b>nmap</b> + a target.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:41 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0021s latency).",
+ "Not shown: 996 closed tcp ports (reset)",
+ "PORT    STATE SERVICE",
+ "22/tcp  open  ssh",
+ "80/tcp  open  http",
+ "443/tcp open  https",
+ "8080/tcp open http-proxy",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 1.84 seconds"]},
+
+{cmd:`nmap ${SUBNET}`, title:"Scan a Subnet (CIDR)", explain:"The /24 is CIDR notation meaning 'scan every address in this network segment' — all 256 hosts that share the same /24 prefix. Great for discovering everything alive on a LAN.", flags:"<b>/24</b> = CIDR mask covering 256 addresses.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:41 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0019s latency).",
+ "PORT   STATE SERVICE",
+ "80/tcp open  http",
+ "",
+ `Nmap scan report for ${IP2}`,
+ "Host is up (0.0041s latency).",
+ "PORT    STATE SERVICE",
+ "22/tcp  open  ssh",
+ "445/tcp open  microsoft-ds",
+ "",
+ `Nmap scan report for ${IP3}`,
+ "Host is up (0.0033s latency).",
+ "PORT   STATE SERVICE",
+ "631/tcp open  ipp",
+ "",
+ "Nmap done: 256 IP addresses (3 hosts up) scanned in 12.61 seconds"]},
+
+{cmd:"nmap scanme.nmap.org", title:"Scan a Hostname", explain:"Nmap accepts hostnames as well as IPs — it resolves DNS first, then scans the resulting address. scanme.nmap.org is a real host the Nmap project keeps online specifically for people to practice against legally.", flags:"Target can be a <b>hostname</b>, Nmap resolves it via DNS.",
+ out:["Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:41 EDT",
+ "Nmap scan report for scanme.nmap.org (45.33.32.156)",
+ "Host is up (0.031s latency).",
+ "Not shown: 995 filtered tcp ports (no-response)",
+ "PORT     STATE SERVICE",
+ "22/tcp   open  ssh",
+ "80/tcp   open  http",
+ "9929/tcp open  nping-echo",
+ "31337/tcp open  Elite",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 4.92 seconds"]},
+
+{cmd:`nmap -sS ${IP}`, title:"TCP SYN Scan (Stealth Scan)", explain:"-sS sends a SYN packet and waits for SYN-ACK, then immediately sends RST instead of completing the handshake. It never opens a full TCP connection, so it's fast and less likely to be logged by the target application. This is Nmap's default scan when you have raw-packet privileges.", flags:"<b>-s</b>S = SYN scan (the 'S' in -sS stands for SYN).",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:42 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0018s latency).",
+ "PORT    STATE SERVICE",
+ "22/tcp  open  ssh",
+ "80/tcp  open  http",
+ "443/tcp open  https",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 0.41 seconds"]},
+
+{cmd:`nmap -sT ${IP}`, title:"TCP Connect Scan", explain:"-sT completes the full TCP three-way handshake (SYN, SYN-ACK, ACK) using the OS's normal connect() call. It's noisier and slower than -sS and more likely to show up in logs, but it doesn't require raw-socket privileges — useful when you're not running as admin/root.", flags:"<b>-sT</b> = full TCP connect scan, no root required.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:42 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0025s latency).",
+ "PORT    STATE SERVICE",
+ "22/tcp  open  ssh",
+ "80/tcp  open  http",
+ "443/tcp open  https",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 0.63 seconds"]},
+
+{cmd:`nmap -sU ${IP}`, title:"UDP Scan", explain:"-sU scans UDP ports instead of TCP. UDP has no handshake, so Nmap infers state from ICMP responses (or silence = open|filtered). It's much slower than a TCP scan and often needs to be paired with a smaller port range to stay practical.", flags:"<b>-sU</b> = UDP scan (separate from -sS/-sT which are TCP-only).",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:43 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0021s latency).",
+ "Not shown: 996 closed udp ports (port-unreach)",
+ "PORT    STATE         SERVICE",
+ "53/tcp  open          domain",
+ "67/udp  open|filtered dhcps",
+ "123/udp open          ntp",
+ "161/udp open|filtered snmp",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 21.05 seconds"]},
+
+{cmd:`nmap -sV ${IP}`, title:"Service & Version Detection", explain:"-sV goes beyond 'open/closed' — after finding an open port, Nmap sends probes to fingerprint exactly what software and version is listening (e.g. OpenSSH 9.6 vs. an unknown SSH server). Essential for figuring out what you're actually dealing with.", flags:"<b>-sV</b> = probe open ports to determine service/version info.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:43 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0020s latency).",
+ "PORT    STATE SERVICE VERSION",
+ "22/tcp  open  ssh     OpenSSH 9.6p1 Ubuntu 3ubuntu13.5",
+ "80/tcp  open  http    nginx 1.24.0",
+ "443/tcp open  ssl/http nginx 1.24.0",
+ "Service Info: OS: Linux; CPE: cpe:/o:linux:linux_kernel",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 6.72 seconds"]},
+
+{cmd:`nmap -O ${IP}`, title:"OS Detection", explain:"-O fingerprints the target's TCP/IP stack behavior (window sizes, TTL, packet options, etc.) and compares it against Nmap's database to guess the operating system. It's a guess with a confidence percentage, not a certainty.", flags:"<b>-O</b> = enable OS detection (usually needs one open + one closed port to be accurate).",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:44 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0019s latency).",
+ "PORT    STATE SERVICE",
+ "22/tcp  open  ssh",
+ "80/tcp  open  http",
+ "Device type: general purpose",
+ "Running: Linux 5.X",
+ "OS CPE: cpe:/o:linux:linux_kernel:5",
+ "OS details: Linux 5.0 - 5.14",
+ "Network Distance: 1 hop",
+ "",
+ "OS detection performed. Report any incorrect results at https://nmap.org/submit/",
+ "Nmap done: 1 IP address (1 host up) scanned in 3.15 seconds"]},
+
+{cmd:`nmap -A ${IP}`, title:"Aggressive Scan", explain:"-A is a convenience flag that bundles together OS detection, version detection, script scanning (default scripts), and traceroute all in one go. It's thorough and informative, but noisy and slow — great for learning/labs, less great for staying quiet.", flags:"<b>-A</b> = -O + -sV + -sC + --traceroute combined.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:44 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0021s latency).",
+ "PORT    STATE SERVICE VERSION",
+ "22/tcp  open  ssh     OpenSSH 9.6p1",
+ "80/tcp  open  http    nginx 1.24.0",
+ "|_http-title: Welcome",
+ "443/tcp open  https   nginx 1.24.0",
+ "Device type: general purpose",
+ "Running: Linux 5.X",
+ "TRACEROUTE (using port 443/tcp)",
+ "HOP RTT     ADDRESS",
+ `1   1.92 ms ${IP}`,
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 14.30 seconds"]},
+
+{cmd:`nmap -p 80,443 ${IP}`, title:"Scan Specific Ports", explain:"-p lets you target exact ports instead of the default top-1000. Comma-separate a list (80,443) to check only what you care about — much faster when you already know what you're looking for.", flags:"<b>-p</b> port1,port2 = comma-separated port list.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:45 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0018s latency).",
+ "PORT    STATE SERVICE",
+ "80/tcp  open  http",
+ "443/tcp open  https",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 0.19 seconds"]},
+
+{cmd:`nmap -p 1-1000 ${IP}`, title:"Scan a Port Range", explain:"-p also accepts ranges with a dash. 1-1000 covers the well-known port range, which is where the vast majority of common services (SSH, HTTP, FTP, SMTP, etc.) live.", flags:"<b>-p</b> start-end = an inclusive port range.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:45 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0022s latency).",
+ "Not shown: 997 closed tcp ports (reset)",
+ "PORT    STATE SERVICE",
+ "21/tcp  open  ftp",
+ "22/tcp  open  ssh",
+ "80/tcp  open  http",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 1.03 seconds"]},
+
+{cmd:`nmap -p- ${IP}`, title:"Scan All 65535 Ports", explain:"-p- is shorthand for -p 1-65535 — every single TCP port, not just the default top 1000. It's thorough (you'll catch services hiding on unusual ports) but noticeably slower.", flags:"<b>-p-</b> = scan all 65535 ports, no exceptions.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:46 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0020s latency).",
+ "Not shown: 65530 closed tcp ports (reset)",
+ "PORT      STATE SERVICE",
+ "22/tcp    open  ssh",
+ "80/tcp    open  http",
+ "443/tcp   open  https",
+ "8080/tcp  open  http-proxy",
+ "31337/tcp open  Elite",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 96.44 seconds"]},
+
+{cmd:`nmap -F ${IP}`, title:"Fast Scan (Top 100 Ports)", explain:"-F scans only the 100 most common ports instead of the default 1000. Good for a quick first pass when you just need a fast read on the obviously interesting stuff.", flags:"<b>-F</b> = fast mode, scans top 100 ports only.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:46 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0017s latency).",
+ "Not shown: 97 closed tcp ports (reset)",
+ "PORT    STATE SERVICE",
+ "22/tcp  open  ssh",
+ "80/tcp  open  http",
+ "443/tcp open  https",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 0.32 seconds"]},
+
+{cmd:`nmap -sn ${SUBNET}`, title:"Ping Scan (Host Discovery Only)", explain:"-sn disables port scanning entirely and just figures out which hosts on a network are alive, using ARP (on a local LAN) or ICMP/TCP probes. Perfect first step before you decide what to port-scan.", flags:"<b>-sn</b> = 'no port scan', discovery only (used to be -sP).",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:47 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0015s latency).",
+ `Nmap scan report for ${IP2}`,
+ "Host is up (0.0038s latency).",
+ `Nmap scan report for ${IP3}`,
+ "Host is up (0.0029s latency).",
+ "Nmap done: 256 IP addresses (3 hosts up) scanned in 2.11 seconds"]},
+
+{cmd:`nmap -Pn ${IP}`, title:"Skip Host Discovery", explain:"-Pn tells Nmap to skip the 'is this host even up?' check and just assume yes, then go straight to port scanning. Useful when a firewall is blocking ping/ICMP but ports are still reachable — without -Pn, Nmap might wrongly report the host as down.", flags:"<b>-Pn</b> = treat all hosts as online, skip discovery.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:47 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up.",
+ "PORT    STATE SERVICE",
+ "22/tcp  open  ssh",
+ "80/tcp  open  http",
+ "443/tcp open  https",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 1.77 seconds"]},
+
+{cmd:`nmap -v ${IP}`, title:"Verbose Output", explain:"-v increases the amount of detail Nmap prints while it works — timing updates, which stage it's on, etc. Doesn't change what's scanned, just how much you see about the process.", flags:"<b>-v</b> = verbose (stack it, -vv, for even more detail).",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:48 EDT`,
+ "Initiating SYN Stealth Scan at 20:48",
+ `Scanning ${IP} [1000 ports]`,
+ `Discovered open port 22/tcp on ${IP}`,
+ `Discovered open port 80/tcp on ${IP}`,
+ "Completed SYN Stealth Scan at 20:48, 0.42s elapsed (1000 total ports)",
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0018s latency).",
+ "PORT   STATE SERVICE",
+ "22/tcp open  ssh",
+ "80/tcp open  http",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 0.55 seconds"]},
+
+{cmd:`nmap -vv ${IP}`, title:"Very Verbose Output", explain:"Doubling up -v (or writing -vv) cranks verbosity even higher — you'll see per-port state changes and more granular timing as the scan progresses, useful for debugging weird scan behavior.", flags:"<b>-vv</b> = maximum verbosity level.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:48 EDT`,
+ "Initiating SYN Stealth Scan at 20:48",
+ `Scanning ${IP} [1000 ports]`,
+ `Discovered open port 22/tcp on ${IP}`,
+ `Discovered open port 80/tcp on ${IP}`,
+ `Increasing send delay for ${IP} from 0 to 5 due to 11 out of 24 dropped probes`,
+ "Completed SYN Stealth Scan at 20:48, 0.61s elapsed (1000 total ports)",
+ `Nmap scan report for ${IP}`,
+ "Host is up, received arp-response (0.0018s latency).",
+ "PORT   STATE SERVICE REASON",
+ "22/tcp open  ssh     syn-ack ttl 64",
+ "80/tcp open  http    syn-ack ttl 64",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 0.74 seconds"]},
+
+{cmd:`nmap -T4 ${IP}`, title:"Timing Template: Aggressive", explain:"Nmap has 6 timing templates from -T0 (paranoid/slowest) to -T5 (insane/fastest). -T4 is a common choice for scanning stable, modern networks quickly without being reckless — it speeds up timeouts and parallelizes probes.", flags:"<b>-T4</b> = 'Aggressive' timing (of 0–5 scale).",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:49 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0016s latency).",
+ "PORT    STATE SERVICE",
+ "22/tcp  open  ssh",
+ "80/tcp  open  http",
+ "443/tcp open  https",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 0.28 seconds"]},
+
+{cmd:`nmap -T0 ${IP}`, title:"Timing Template: Paranoid", explain:"-T0 is the slowest, most deliberate timing template — it waits many minutes between probes. Used to evade intrusion detection systems that look for rapid-fire scan patterns, at the cost of the scan taking a very long time.", flags:"<b>-T0</b> = 'Paranoid' timing, used for IDS evasion.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:49 EDT`,
+ "Initiating SYN Stealth Scan at 20:49",
+ "[T0 mode: waiting ~5 min between probes to avoid IDS detection]",
+ `Discovered open port 22/tcp on ${IP}`,
+ "...",
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0021s latency).",
+ "PORT   STATE SERVICE",
+ "22/tcp open  ssh",
+ "80/tcp open  http",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 3412.07 seconds"]},
+
+{cmd:`nmap --top-ports 20 ${IP}`, title:"Scan Top N Common Ports", explain:"--top-ports N scans just the N most statistically common ports according to Nmap's frequency database, instead of the default 1000 or a manual range. Handy for a very quick, focused pass.", flags:"<b>--top-ports</b> N = scan the N most common ports.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:50 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0018s latency).",
+ "Not shown: 17 closed tcp ports (reset)",
+ "PORT    STATE SERVICE",
+ "22/tcp  open  ssh",
+ "80/tcp  open  http",
+ "443/tcp open  https",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 0.21 seconds"]},
+
+{cmd:`nmap -sC ${IP}`, title:"Default Script Scan", explain:"-sC runs Nmap's 'default' category of NSE (Nmap Scripting Engine) scripts against discovered ports — safe, non-intrusive scripts that grab extra info like page titles, SSL cert details, or SMB shares.", flags:"<b>-sC</b> = run scripts in the 'default' NSE category.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:50 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0019s latency).",
+ "PORT    STATE SERVICE",
+ "22/tcp  open  ssh",
+ "| ssh-hostkey:",
+ "|_  256 3b:9c:e1:aa:12:44:0f:8e (ED25519)",
+ "80/tcp  open  http",
+ "|_http-title: Welcome to nginx!",
+ "443/tcp open  https",
+ `|_ssl-cert: Subject: commonName=${IP}`,
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 4.87 seconds"]},
+
+{cmd:`nmap --script vuln ${IP}`, title:"Vulnerability Scan Scripts", explain:"--script vuln runs the entire 'vuln' NSE script category, which checks discovered services against known CVEs and misconfiguration patterns. This is intrusive/noisy — only ever run it against systems you're authorized to test.", flags:"<b>--script</b> vuln = run the vulnerability-checking script category.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:51 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0020s latency).",
+ "PORT    STATE SERVICE",
+ "80/tcp  open  http",
+ "| http-slowloris-check:",
+ "|   VULNERABLE:",
+ "|_  Slowloris DoS attack (simulated finding)",
+ "443/tcp open  https",
+ "|_http-csrf: Couldn't find any CSRF vulnerabilities.",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 22.63 seconds"]},
+
+{cmd:`nmap -oN output.txt ${IP}`, title:"Save Output (Normal Format)", explain:"-oN saves the scan results to a plain text file in the same format you see on screen — good for keeping a readable log of what you found without re-running the scan.", flags:"<b>-oN</b> file = save results, human-readable format.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:51 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0018s latency).",
+ "PORT    STATE SERVICE",
+ "22/tcp  open  ssh",
+ "80/tcp  open  http",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 0.87 seconds",
+ "[simulated] Results written to output.txt"]},
+
+{cmd:`nmap -oX output.xml ${IP}`, title:"Save Output (XML Format)", explain:"-oX saves results as structured XML instead of plain text — ideal for feeding into other tools, dashboards, or scripts that need to parse scan results programmatically (e.g. via a report generator).", flags:"<b>-oX</b> file = save results, machine-readable XML.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:52 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0019s latency).",
+ "PORT    STATE SERVICE",
+ "22/tcp  open  ssh",
+ "80/tcp  open  http",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 0.81 seconds",
+ "[simulated] Results written to output.xml"]},
+
+{cmd:"nmap -6 2001:db8::1", title:"IPv6 Scan", explain:"-6 tells Nmap to treat the target as an IPv6 address and use IPv6 networking for the scan. Without it, Nmap assumes IPv4 by default.", flags:"<b>-6</b> = enable IPv6 scanning.",
+ out:["Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:52 EDT",
+ "Nmap scan report for 2001:db8::1",
+ "Host is up (0.0024s latency).",
+ "PORT    STATE SERVICE",
+ "22/tcp  open  ssh",
+ "443/tcp open  https",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 1.12 seconds"]},
+
+{cmd:`nmap -sV --version-intensity 9 ${IP}`, title:"Aggressive Version Detection", explain:"--version-intensity (0-9) controls how hard Nmap tries during version detection. Level 9 throws every probe in the database at each port for maximum accuracy — slower, but best when a fuzzy service ID isn't good enough.", flags:"<b>--version-intensity</b> 9 = try all version probes (max = 9).",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:53 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0020s latency).",
+ "PORT    STATE SERVICE VERSION",
+ "22/tcp  open  ssh     OpenSSH 9.6p1 Ubuntu 3ubuntu13.5 (Ubuntu Linux; protocol 2.0)",
+ "80/tcp  open  http    nginx 1.24.0 (Ubuntu)",
+ "Service Info: OS: Linux; CPE: cpe:/o:linux:linux_kernel",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 11.94 seconds"]},
+
+{cmd:`nmap -D RND:10 ${IP}`, title:"Decoy Scan", explain:"-D generates decoy source IPs alongside your real one, so the scan appears to come from many addresses at once — makes it harder for the target to tell which IP is the real scanner. RND:10 means '10 random decoys'. Firewalls/IDS may log all of them.", flags:"<b>-D</b> RND:N = N random decoy IPs mixed in with yours.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:53 EDT`,
+ "[simulated] Using decoys: 84.19.203.5, 141.7.66.12, 198.51.100.9, ...(+7 more), YOUR_IP",
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0018s latency).",
+ "PORT    STATE SERVICE",
+ "22/tcp  open  ssh",
+ "80/tcp  open  http",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 1.65 seconds"]},
+
+{cmd:`nmap -f ${IP}`, title:"Fragment Packets", explain:"-f splits your probe packets into smaller IP fragments before sending them. Some older/simpler firewalls and IDS systems inspect packets as whole units and can be confused or bypassed by fragmentation. Modern security gear mostly reassembles fragments, so this is more historical/educational than reliably effective today.", flags:"<b>-f</b> = fragment packets (evasion technique).",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:54 EDT`,
+ "[simulated] Sending fragmented 8-byte packet chunks",
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0022s latency).",
+ "PORT    STATE SERVICE",
+ "22/tcp  open  ssh",
+ "80/tcp  open  http",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 2.41 seconds"]},
+
+{cmd:`nmap --traceroute ${IP}`, title:"Traceroute to Host", explain:"--traceroute maps the network path (hop by hop) between you and the target, similar to the standalone traceroute/tracert tool, but integrated into the same Nmap run as your port scan.", flags:"<b>--traceroute</b> = trace the network path to the target.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:54 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0019s latency).",
+ "PORT   STATE SERVICE",
+ "80/tcp open  http",
+ "",
+ "TRACEROUTE (using port 80/tcp)",
+ "HOP RTT     ADDRESS",
+ "1   0.42 ms 10.0.0.1",
+ `2   4.11 ms ${IP}`,
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 2.03 seconds"]},
+
+{cmd:"nmap -iL targets.txt", title:"Scan Targets From a File", explain:"-iL reads a list of targets (one per line — IPs, ranges, or hostnames) from a text file instead of typing them on the command line. Perfect for scanning a large or recurring target list.", flags:"<b>-iL</b> file = read target list from a file.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 20:55 EDT`,
+ "[simulated] Loaded 3 targets from targets.txt",
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0018s latency).",
+ "PORT   STATE SERVICE",
+ "80/tcp open  http",
+ "",
+ `Nmap scan report for ${IP2}`,
+ "Host is up (0.0031s latency).",
+ "PORT   STATE SERVICE",
+ "22/tcp open  ssh",
+ "",
+ "Nmap scan report for 10.0.0.50",
+ "Host is up (0.0126s latency).",
+ "PORT    STATE SERVICE",
+ "443/tcp open  https",
+ "",
+ "Nmap done: 3 IP addresses (3 hosts up) scanned in 3.72 seconds"]},
+
+// ---- Lessons 31-35: the "exploit recon" toolkit that pairs with Nmap ----
+// These identify/confirm vulnerabilities (the standard step before choosing an exploit) —
+// none of them execute a payload. All output below is fake/simulated.
+{cat:"Exploit Recon", cmd:`nmap --script smb-vuln-ms17-010 ${IP}`, title:"SMB EternalBlue Check (MS17-010)", explain:"smb-vuln-ms17-010 is an NSE script that safely checks whether a target's SMB service is vulnerable to MS17-010 (EternalBlue) — the flaw behind WannaCry — without exploiting it. It's the standard first step before ever touching the Metasploit exploit module: confirm the door's unlocked before you try the handle.", flags:"<b>--script</b> smb-vuln-ms17-010 = a single targeted NSE vulnerability-check script.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 21:01 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0021s latency).",
+ "PORT    STATE SERVICE",
+ "445/tcp open  microsoft-ds",
+ "",
+ "Host script results:",
+ "| smb-vuln-ms17-010:",
+ "|   VULNERABLE:",
+ "|   Remote Code Execution vulnerability in Microsoft SMBv1 servers (ms17-010)",
+ "|     State: VULNERABLE",
+ "|     IDs:  CVE:2017-0143",
+ "|_    Risk factor: HIGH",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 3.28 seconds"]},
+
+{cat:"Exploit Recon", cmd:`nmap -sV --script vulners ${IP}`, title:"CVE Lookup with the vulners NSE Script", explain:"The vulners script takes every service/version Nmap fingerprints and cross-references it against the vulners.com CVE database, printing a ranked list of matching known vulnerabilities with CVSS scores. It's 'find candidate exploits for what I just found' built straight into Nmap.", flags:"<b>--script</b> vulners = needs -sV first, it works off version-detection results.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 21:02 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0019s latency).",
+ "PORT   STATE SERVICE VERSION",
+ "80/tcp open  http    Apache httpd 2.4.49",
+ "| vulners:",
+ "|   cpe:/a:apache:http_server:2.4.49:",
+ "|       CVE-2021-41773  9.8  https://vulners.com/cve/CVE-2021-41773",
+ "|_      CVE-2021-42013  9.8  https://vulners.com/cve/CVE-2021-42013",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 5.44 seconds"]},
+
+{cat:"Exploit Recon", cmd:`nmap --script ftp-anon ${IP}`, title:"Anonymous FTP Login Check", explain:"ftp-anon simply tries logging into any FTP service found with the username 'anonymous' and a blank/junk password. Misconfigured FTP servers that allow this are one of the most common easy footholds — no exploit code required, just a config mistake.", flags:"<b>--script</b> ftp-anon = one targeted NSE misconfiguration check.",
+ out:[`Starting Nmap 7.95 ( https://nmap.org ) at 2026-08-25 21:03 EDT`,
+ `Nmap scan report for ${IP}`,
+ "Host is up (0.0022s latency).",
+ "PORT   STATE SERVICE",
+ "21/tcp open  ftp",
+ "| ftp-anon: Anonymous FTP login allowed (FTP code 230)",
+ "|_drwxr-xr-x    2 ftp      ftp          4096 backup/",
+ "",
+ "Nmap done: 1 IP address (1 host up) scanned in 1.15 seconds"]},
+
+{cat:"Exploit Recon", cmd:"searchsploit apache 2.4.49", title:"searchsploit — From Nmap Version to Exploit-DB", explain:"Once -sV gives you an exact service + version (e.g. Apache httpd 2.4.49), searchsploit — a command-line search tool for the offline Exploit-DB mirror — looks up known public exploits matching that banner. This is the classic 'Nmap finds it, searchsploit finds the exploit for it' pentest workflow.", flags:"Not an Nmap flag — <b>searchsploit</b> is a companion CLI tool, fed by Nmap's -sV output.",
+ out:["Exploit Title                                     |  Path",
+ "-------------------------------------------------- | ----------------------------",
+ "Apache 2.4.49 - Path Traversal & RCE (Metasploit)   | multiple/webapps/50512.py",
+ "Apache 2.4.49/2.4.50 - Path Traversal               | multiple/webapps/50383.py",
+ "---------------------------------------------------------------------------",
+ "Shellcodes: No Results"]},
+
+{cat:"Exploit Recon", cmd:`db_nmap -sV ${IP}`, title:"Metasploit's db_nmap — Scan Straight Into MSF", explain:"Inside msfconsole, db_nmap runs a normal Nmap scan but automatically saves every discovered host, port, and service into Metasploit's project database. Results are immediately available to 'hosts', 'services', and exploit modules — no manually re-typing targets.", flags:"<b>db_nmap</b> = Metasploit console command, same flags as real nmap, auto-imports results.",
+ out:["[*] Nmap: Starting Nmap 7.95 ( https://nmap.org )",
+ `[*] Nmap: Nmap scan report for ${IP}`,
+ "[*] Nmap: Host is up (0.0021s latency).",
+ "[*] Nmap: PORT   STATE SERVICE VERSION",
+ "[*] Nmap: 22/tcp open  ssh     OpenSSH 9.6p1",
+ "[*] Nmap: 80/tcp open  http    Apache httpd 2.4.49",
+ "[*] Nmap: Nmap done: 1 IP address (1 host up) scanned in 4.02 seconds",
+ "msf6 > hosts",
+ "",
+ "Hosts",
+ "=====",
+ "",
+ "address        mac  name  os_name  os_flavor  os_sp  purpose  info  comments",
+ "-------        ---  ----  -------  ---------  -----  -------  ----  --------",
+ `${IP}                     Linux                              server`]}
+];
+
+const STORAGE_KEY = "nmapTrainerProgress_v2";
+let state = {
+  done: new Array(LESSONS.length).fill(false),
+  random: false,
+  currentIdx: null   // lesson left mid-way (not yet solved), so we can resume it
+};
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return;
+    const saved = JSON.parse(raw);
+    if(Array.isArray(saved.done) && saved.done.length === LESSONS.length){
+      state.done = saved.done;
+    }
+    state.random = !!saved.random;
+    if(Number.isInteger(saved.currentIdx) && saved.currentIdx >= 0 && saved.currentIdx < LESSONS.length){
+      state.currentIdx = saved.currentIdx;
+    }
+  }catch(e){ /* corrupted storage — just start fresh */ }
+}
+function saveState(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      done: state.done,
+      random: state.random,
+      currentIdx: state.currentIdx
+    }));
+  }catch(e){}
+}
+
+const termBody = document.getElementById('termBody');
+const cmdInput = document.getElementById('cmdInput');
+const runBtn = document.getElementById('runBtn');
+const learnBtn = document.getElementById('learnBtn');
+const hintBtn = document.getElementById('hintBtn');
+const skipBtn = document.getElementById('skipBtn');
+const randomBtn = document.getElementById('randomBtn');
+const cheatBtn = document.getElementById('cheatBtn');
+const resetBtn = document.getElementById('resetBtn');
+const lesson = document.getElementById('lesson');
+const lessonTag = document.getElementById('lessonTag');
+const lessonTitle = document.getElementById('lessonTitle');
+const lessonExplain = document.getElementById('lessonExplain');
+const lessonFlags = document.getElementById('lessonFlags');
+const cmdPreview = document.getElementById('cmdPreview');
+const barFill = document.getElementById('barFill');
+const progressCount = document.getElementById('progressCount');
+const dotsEl = document.getElementById('dots');
+const cheatsheet = document.getElementById('cheatsheet');
+
+let currentIdx = null;
+let awaitingInput = false;
+
+function printLine(text, cls){
+  const p = document.createElement('div');
+  p.className = 'line ' + (cls||'sys');
+  p.textContent = text;
+  termBody.appendChild(p);
+  termBody.scrollTop = termBody.scrollHeight;
+}
+function printBlank(){ printLine('', 'sys'); }
+
+function typeOutput(lines, done){
+  let i = 0;
+  function step(){
+    if(i >= lines.length){ if(done) done(); return; }
+    printLine(lines[i], 'out');
+    i++;
+    setTimeout(step, 55);
+  }
+  step();
+}
+
+// Keeps the Run/Next button next to the prompt in sync with what Enter will do.
+function setRunMode(mode){
+  // mode: 'run' | 'next' | 'off'
+  if(mode === 'run'){
+    runBtn.disabled = false;
+    runBtn.textContent = '▶ Run';
+  } else if(mode === 'next'){
+    runBtn.disabled = false;
+    runBtn.textContent = '⏭ Next';
+  } else {
+    runBtn.disabled = true;
+    runBtn.textContent = '▶ Learn';
+  }
+}
+
+function updateProgressUI(){
+  const doneCount = state.done.filter(Boolean).length;
+  progressCount.textContent = doneCount + " / " + LESSONS.length;
+  barFill.style.width = (doneCount/LESSONS.length*100) + "%";
+
+  dotsEl.innerHTML = '';
+  LESSONS.forEach((l, i)=>{
+    const d = document.createElement('div');
+    d.className = 'dot' + (state.done[i] ? ' done' : '') + (i===currentIdx ? ' current' : '');
+    d.textContent = (i+1);
+    d.title = l.title + (state.done[i] ? ' (done)' : '');
+    dotsEl.appendChild(d);
+  });
+
+  if(cheatsheet.classList.contains('show')) renderCheatsheet();
+}
+
+function nextIndex(){
+  if(state.random){
+    const remaining = LESSONS.map((_,i)=>i).filter(i=>!state.done[i]);
+    const pool = remaining.length ? remaining : LESSONS.map((_,i)=>i);
+    return pool[Math.floor(Math.random()*pool.length)];
+  } else {
+    if(currentIdx === null) return 0;
+    let n = currentIdx + 1;
+    if(n >= LESSONS.length) n = 0;
+    return n;
+  }
+}
+
+function startLesson(idx, opts){
+  opts = opts || {};
+  currentIdx = idx;
+  const L = LESSONS[idx];
+
+  lessonTag.textContent = "LESSON " + (idx+1) + "/" + LESSONS.length + (L.cat ? "  •  " + L.cat.toUpperCase() : "");
+  lessonTitle.textContent = L.title;
+  lessonExplain.textContent = L.explain;
+  lessonFlags.innerHTML = L.flags;
+  cmdPreview.textContent = L.cmd;
+  cmdPreview.classList.remove('show');
+  lesson.classList.add('show');
+
+  printBlank();
+  printLine("──────────────────────────────────────────", 'sys');
+  printLine((opts.resumed ? "📘 Resuming lesson " : "📘 Lesson ") + (idx+1) + "/" + LESSONS.length + " — " + L.title, 'info');
+  printLine("Type the command below and press Enter.", 'sys');
+
+  cmdInput.disabled = false;
+  cmdInput.value = '';
+  cmdInput.placeholder = 'Type the command here…';
+  cmdInput.focus();
+  awaitingInput = true;
+  setRunMode('run');
+
+  hintBtn.disabled = false;
+  skipBtn.disabled = false;
+  learnBtn.textContent = '⏭ Skip to Next Command';
+
+  state.currentIdx = idx;
+  saveState();
+  updateProgressUI();
+}
+
+function normalize(s){
+  return s.trim().replace(/\s+/g,' ');
+}
+
+function finishLesson(){
+  // Common cleanup after a lesson is solved or skipped — no lesson is "in progress" anymore.
+  awaitingInput = false;
+  cmdInput.placeholder = 'Press Learn (or Enter) for your next command…';
+  learnBtn.textContent = '▶ Learn Next Command';
+  hintBtn.disabled = true;
+  skipBtn.disabled = true;
+  setRunMode('next');
+}
+
+function handleSubmit(){
+  if(!awaitingInput || currentIdx===null) return;
+  const val = cmdInput.value;
+  if(val.trim() === '') return;
+  const L = LESSONS[currentIdx];
+  printLine("kali@nmaptrainer:~$ " + val, 'sys');
+
+  if(normalize(val) === normalize(L.cmd)){
+    awaitingInput = false;
+    cmdInput.disabled = true;
+    runBtn.disabled = true;
+    cmdInput.value = '';
+    printLine("✅ Correct! Running simulated scan…", 'ok');
+    printBlank();
+    typeOutput(L.out, ()=>{
+      printBlank();
+      printLine("✔ Lesson complete.", 'ok');
+      state.done[currentIdx] = true;
+      state.currentIdx = null;
+      saveState();
+
+      const doneCount = state.done.filter(Boolean).length;
+      if(doneCount === LESSONS.length){
+        printBlank();
+        printLine("🏆 All " + LESSONS.length + " commands complete! Click Reset Progress any time to practice again.", 'win');
+      }
+
+      cmdInput.disabled = false;
+      finishLesson();
+      updateProgressUI();
+    });
+  } else {
+    printLine("❌ Not quite right. Try again — or click 'Show Command' for a hint.", 'err');
+    cmdInput.value = '';
+  }
+}
+
+cmdInput.addEventListener('keydown', (e)=>{
+  if(e.key !== 'Enter') return;
+  if(awaitingInput){
+    handleSubmit();
+  } else {
+    // Nothing pending — Enter conveniently doubles as "next lesson".
+    learnBtn.click();
+  }
+});
+runBtn.addEventListener('click', ()=>{
+  if(awaitingInput) handleSubmit();
+  else learnBtn.click();
+});
+
+learnBtn.addEventListener('click', ()=>{
+  if(awaitingInput && currentIdx !== null){
+    printLine("⏭ Skipped. The correct command was: " + LESSONS[currentIdx].cmd, 'info');
+    state.currentIdx = null;
+    saveState();
+    finishLesson();
+  }
+  const idx = nextIndex();
+  startLesson(idx);
+});
+
+hintBtn.addEventListener('click', ()=>{
+  cmdPreview.classList.toggle('show');
+});
+
+skipBtn.addEventListener('click', ()=>{
+  if(currentIdx===null || !awaitingInput) return;
+  printLine("⏭ Skipped. The correct command was: " + LESSONS[currentIdx].cmd, 'info');
+  state.currentIdx = null;
+  saveState();
+  finishLesson();
+  updateProgressUI();
+});
+
+randomBtn.addEventListener('click', ()=>{
+  state.random = !state.random;
+  saveState();
+  randomBtn.classList.toggle('active', state.random);
+  randomBtn.textContent = state.random ? '🔀 Random Order: ON' : '🔀 Toggle Random Order';
+  printLine("[mode] Random order is now " + (state.random ? "ON" : "OFF"), 'sys');
+});
+
+resetBtn.addEventListener('click', ()=>{
+  if(!confirm('Reset all progress? This clears your completed lessons.')) return;
+  state.done = new Array(LESSONS.length).fill(false);
+  state.currentIdx = null;
+  saveState();
+  currentIdx = null;
+  awaitingInput = false;
+  lesson.classList.remove('show');
+  cmdInput.value = '';
+  cmdInput.disabled = true;
+  cmdInput.placeholder = 'Press Learn to get your first command…';
+  learnBtn.textContent = '▶ Learn Next Command';
+  hintBtn.disabled = true;
+  skipBtn.disabled = true;
+  setRunMode('off');
+  termBody.innerHTML = '';
+  printLine("Progress reset. Welcome back to Nmap Trainer.", 'info');
+  updateProgressUI();
+});
+
+cheatBtn.addEventListener('click', ()=>{
+  const showing = cheatsheet.classList.toggle('show');
+  cheatBtn.textContent = showing ? '📋 Hide Cheat Sheet' : '📋 Show Cheat Sheet';
+  if(showing) renderCheatsheet();
+});
+
+function renderCheatsheet(){
+  let html = '<table>';
+  LESSONS.forEach((L,i)=>{
+    html += '<tr class="' + (state.done[i]?'done':'') + '"><td class="n">' + (i+1) + '</td><td class="c">' + L.cmd + '</td><td class="t">' + L.title + '</td></tr>';
+  });
+  html += '</table>';
+  cheatsheet.innerHTML = html;
+}
+
+dotsEl.addEventListener('click', (e)=>{
+  const d = e.target.closest('.dot');
+  if(!d) return;
+  const idx = Array.from(dotsEl.children).indexOf(d);
+  if(awaitingInput && currentIdx !== null && idx !== currentIdx){
+    printLine("⏭ Skipped. The correct command was: " + LESSONS[currentIdx].cmd, 'info');
+  }
+  startLesson(idx);
+});
+
+function boot(){
+  loadState();
+  randomBtn.classList.toggle('active', state.random);
+  randomBtn.textContent = state.random ? '🔀 Random Order: ON' : '🔀 Toggle Random Order';
+  printLine("Nmap Trainer initialized.", 'info');
+  printLine("All results shown here are simulated — no real scans are performed.", 'sys');
+
+  if(state.currentIdx !== null && !state.done[state.currentIdx]){
+    printLine("Welcome back — resuming where you left off.", 'sys');
+    startLesson(state.currentIdx, {resumed:true});
+  } else {
+    printLine("Click 'Learn Next Command' below to begin.", 'sys');
+  }
+  updateProgressUI();
+}
+boot();
+</script>
+</body>
+</html>
